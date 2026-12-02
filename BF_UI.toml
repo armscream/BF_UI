@@ -1,0 +1,32 @@
+api_version = 1
+name = "BF_UI"
+component_kind = "Module"
+type = "UI"
+version = { major = 0, minor = 2, patch = 0 }
+author = "armscream"
+description = "BF_UI — CalcUI-backed retained-mode UI module. Widgets, layout, style, text and draw lists come from CalcUI; draws are submitted to BF_GPU through the DAG."
+flags = ["Runtime", "Provides_Service"]
+capabilities = ["UI"]
+dependency_count = 3
+
+[[dependencies]]
+name = "BF_DAG"
+min_version = { major = 0, minor = 0, patch = 1 }
+max_version = { major = 9, minor = 9, patch = 9 }
+has_min_version = true
+has_max_version = true
+optional = false
+[[dependencies]]
+name = "BF_GPU"
+min_version = { major = 0, minor = 0, patch = 1 }
+max_version = { major = 9, minor = 9, patch = 9 }
+has_min_version = true
+has_max_version = true
+optional = false
+[[dependencies]]
+name = "BF_Input"
+min_version = { major = 0, minor = 0, patch = 1 }
+max_version = { major = 9, minor = 9, patch = 9 }
+has_min_version = true
+has_max_version = true
+optional = true

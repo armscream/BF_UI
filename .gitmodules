@@ -1,0 +1,4 @@
+[submodule "CalcUI"]
+	path = CalcUI
+	url = https://github.com/armscream/CalcUI.git
+	branch = v0.2.0
