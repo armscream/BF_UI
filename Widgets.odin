@@ -10,6 +10,7 @@ import "core:mem"
 import "core:strings"
 import Core "../../Core"
 import GUI "CalcUI/src/GUI"
+import CUI "CalcUI/src/GUI/Core"
 
 Button_Callback :: struct {
 	callback: Core.UI_Widget_Pressed,
@@ -76,6 +77,7 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		get_tab_active  = bf_ui_widgets_get_tab_active,
 		set_tab_closable = bf_ui_widgets_set_tab_closable,
 		tab_take_close  = bf_ui_widgets_tab_take_close,
+		rect_contains   = bf_ui_widgets_rect_contains,
 		float_panel     = bf_ui_widgets_float_panel,
 		unfloat         = bf_ui_widgets_unfloat,
 		is_floating     = bf_ui_widgets_is_floating,
@@ -749,6 +751,12 @@ bf_ui_widgets_get_parent :: proc(instance, ctx_raw: rawptr, widget: u64) -> u64 
 	w := GUI.Widget_Get(ctx.gui, bf_ui_widgets_unpack(widget))
 	if w == nil do return 0
 	return bf_ui_widgets_pack(w.parent)
+}
+
+bf_ui_widgets_rect_contains :: proc(instance: rawptr, rect: [^]f32, x, y: f32) -> bool {
+	_ = instance
+	if rect == nil do return false
+	return CUI.rect_contains(GUI.Rect{x = rect[0], y = rect[1], w = rect[2], h = rect[3]}, x, y)
 }
 
 bf_ui_widgets_get_rect :: proc(

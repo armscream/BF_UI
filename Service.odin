@@ -122,3 +122,22 @@ bf_ui_service_destroy :: proc(block: ^BF_UI_Service_Block, allocator: mem.Alloca
 	free(block, allocator)
 	log.info("[BF_UI] service block freed")
 }
+UI_SERVICE_NAME :: Core.UI_SERVICE_NAME
+
+BF_UI_SERVICE_VERSION :: Core.UI_SERVICE_VERSION
+
+// Parameters passed across the DLL boundary; fixed-width fields only.
+BF_UI_Context_Settings :: Core.UI_Context_Settings
+
+BF_UI_DEFAULT_CONTEXT_SETTINGS := BF_UI_Context_Settings {
+	width     = 1280,
+	height    = 720,
+	scale     = 1,
+	font_size = 16,
+}
+
+BF_UI_Stats :: Core.UI_Stats
+BF_UI_Service :: Core.UI_Service
+
+// Re-exported so module-local code can name the Core ABI type.
+UI_Input_Event :: Core.UI_Input_Event
