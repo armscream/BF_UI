@@ -83,6 +83,8 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		is_floating     = bf_ui_widgets_is_floating,
 		float_rect      = bf_ui_widgets_float_rect,
 		api_version     = Core.UI_WIDGET_SERVICE_VERSION,
+		combo_box_open  = bf_ui_widgets_combo_box_open,
+		make_color_rect = bf_ui_widgets_make_color_rect,
 		add_shortcut    = bf_ui_widgets_add_shortcut,
 		clear_shortcuts = bf_ui_widgets_clear_shortcuts,
 		focused_widget  = bf_ui_widgets_focused,
@@ -248,6 +250,7 @@ bf_ui_widgets_base :: proc(
 		base.weight = style.weight
 		base.size_flags_h = bf_ui_size_flags(style.size_flags_h)
 		base.size_flags_v = bf_ui_size_flags(style.size_flags_v)
+		base.z_index = int(style.z_index)
 		if style.blank do base.use_theme = false
 		if style.clip do base.clip_contents = .On
 	}
@@ -917,6 +920,30 @@ bf_ui_widgets_set_selected :: proc(instance, ctx_raw: rawptr, widget: u64, index
 	GUI.combo_box_select(ctx.gui, bf_ui_widgets_unpack(widget), int(index))
 }
 
+bf_ui_widgets_combo_box_open :: proc(instance, ctx_raw: rawptr, widget: u64) -> bool {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return false
+	return GUI.combo_box_is_open(ctx.gui, bf_ui_widgets_unpack(widget))
+}
+
+bf_ui_widgets_make_color_rect :: proc(
+	instance, ctx_raw: rawptr,
+	parent: u64,
+	name: [^]u8, name_len: u32,
+	offsets: [4]f32,
+	style: ^Core.UI_Widget_Style,
+	colour: [4]f32,
+) -> u64 {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return 0
+	g := ctx.gui
+	id := GUI.Make_Color_Rect(g, bf_ui_widgets_unpack(parent), GUI.Color_Rect_Opts {
+		Base_Opts = bf_ui_widgets_base(ctx, style, name, name_len, offsets),
+		colour    = GUI.RGBA(colour[0], colour[1], colour[2], colour[3]),
+	})
+	return bf_ui_widgets_finish(ctx, id, style)
+}
+
 bf_ui_widgets_make_slider :: proc(
 	instance, ctx_raw: rawptr,
 	parent: u64,
@@ -968,6 +995,9 @@ bf_ui_widgets_pointer_state :: proc(instance, ctx_raw: rawptr) -> Core.UI_Pointe
 		down      = g.lmb_down,
 		pressed   = g.lmb_pressed,
 		released  = g.lmb_released,
+		right_down     = (ctx.mouse_down_mask & (u32(1) << 2)) != 0,
+		right_pressed  = ctx.right_pressed,
+		right_released = ctx.right_released,
 	}
 	if w := GUI.Widget_Get(g, g.root); w != nil {
 		state.width  = w.rect.w
