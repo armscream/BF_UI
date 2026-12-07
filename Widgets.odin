@@ -107,6 +107,10 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		scroll_offset = bf_ui_widgets_scroll_offset,
 		scroll_set_offset = bf_ui_widgets_scroll_set_offset,
 		scroll_max = bf_ui_widgets_scroll_max,
+		make_split_button = bf_ui_widgets_make_split_button,
+		split_button_selected = bf_ui_widgets_split_button_selected,
+		split_button_select = bf_ui_widgets_split_button_select,
+		split_button_open = bf_ui_widgets_split_button_open,
 	}
 	return block
 }
@@ -251,6 +255,7 @@ bf_ui_widgets_base :: proc(
 		base.size_flags_h = bf_ui_size_flags(style.size_flags_h)
 		base.size_flags_v = bf_ui_size_flags(style.size_flags_v)
 		base.z_index = int(style.z_index)
+		base.variation = style.variation
 		if style.blank do base.use_theme = false
 		if style.clip do base.clip_contents = .On
 	}
@@ -309,9 +314,23 @@ bf_ui_widgets_style :: proc(style: ^Core.UI_Widget_Style) -> GUI.Style {
 			shadow_offset  = {style.shadow_offset[0], style.shadow_offset[1]},
 			backdrop_blur  = style.backdrop_blur,
 		}
-		// An explicit box must survive a style mask set by `square`, `no_margin`
-		// or `has_margin`: style_fields_of prefers a non-empty set over values.
-		result.set += bit_set[GUI.Style_Field]{.BG}
+		// An explicit box owns every box field, so a theme's border, shadow or
+		// backdrop blur cannot leak into a widget that asked for its own box.
+		result.set += bit_set[GUI.Style_Field] {
+			.BG,
+			.Border,
+			.Border_Width,
+			.Padding,
+			.Corner_Radius,
+			.Shadow,
+			.Shadow_Spread,
+			.Shadow_Inset,
+			.Backdrop_Blur,
+			.Optics_Refraction,
+			.Optics_Dispersion,
+			.Optics_Fresnel,
+			.Optics_Saturation,
+		}
 	}
 
 	t := style.text
@@ -369,6 +388,8 @@ bf_ui_widgets_style :: proc(style: ^Core.UI_Widget_Style) -> GUI.Style {
 	return result
 }
 
+// bf_ui_widget_button_trampoline forwards a button press to the C callback the
+// facade stored for the widget.
 @(private)
 bf_ui_widget_button_trampoline :: proc(g: ^GUI.GUI, id: GUI.Widget_ID) {
 	if GUI_TO_CONTEXT == nil do return
@@ -445,8 +466,9 @@ bf_ui_widgets_make_button :: proc(
 	text_str := bf_ui_widgets_str(text, text_len)
 	handler: proc(g: ^GUI.GUI, id: GUI.Widget_ID) = nil
 	if on_pressed != nil do handler = bf_ui_widget_button_trampoline
+	base := bf_ui_widgets_base(ctx, style, name, name_len, offsets)
 	id := GUI.Make_Button(g, bf_ui_widgets_unpack(parent), GUI.Button_Opts {
-		Base_Opts = bf_ui_widgets_base(ctx, style, name, name_len, offsets),
+		Base_Opts  = base,
 		text       = text_str,
 		on_pressed = handler,
 	})
@@ -906,6 +928,79 @@ bf_ui_widgets_make_combo_box :: proc(
 
 	if selected >= 0 do GUI.combo_box_select(g, id, int(selected))
 	return bf_ui_widgets_finish(ctx, id, style)
+}
+
+bf_ui_widgets_make_split_button :: proc(
+	instance, ctx_raw: rawptr,
+	parent: u64,
+	name: [^]u8, name_len: u32,
+	offsets: [4]f32,
+	text: [^]u8, text_len: u32,
+	style: ^Core.UI_Widget_Style,
+	items: [^]Core.UI_Widget_String, item_count: u32,
+	disabled_mask: u32,
+	selected: i32,
+	on_pressed: Core.UI_Widget_Pressed,
+	user: rawptr,
+) -> u64 {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return 0
+	g := ctx.gui
+	// CalcUI keeps the label and the item slices, so the context owns clones.
+	label := strings.clone(bf_ui_widgets_str(text, text_len), ctx.allocator)
+
+	count := int(item_count)
+	owned := make([]string, count, ctx.allocator)
+	disabled := make([]bool, count, ctx.allocator)
+	for i in 0 ..< count {
+		owned[i] = strings.clone(bf_ui_widgets_str(items[i].ptr, items[i].len), ctx.allocator)
+		disabled[i] = (disabled_mask & (1 << uint(i))) != 0
+	}
+
+	handler: proc(g: ^GUI.GUI, id: GUI.Widget_ID) = nil
+	if on_pressed != nil do handler = bf_ui_widget_button_trampoline
+	id := GUI.Make_Split_Button(g, bf_ui_widgets_unpack(parent), GUI.Split_Button_Opts {
+		Base_Opts  = bf_ui_widgets_base(ctx, style, name, name_len, offsets),
+		text       = label,
+		items      = owned,
+		disabled   = disabled,
+		selected   = int(selected),
+		on_pressed = handler,
+	})
+
+	if old, ok := ctx.widget_text[id]; ok do delete(old, ctx.allocator)
+	ctx.widget_text[id] = label
+	if prev, ok := ctx.widget_items[id]; ok {
+		for text in prev do delete(text, ctx.allocator)
+		delete(prev, ctx.allocator)
+	}
+	ctx.widget_items[id] = owned
+
+	if on_pressed != nil {
+		ctx.button_callbacks[id] = Button_Callback{callback = on_pressed, user = user}
+	}
+	if selected >= 0 do GUI.split_button_select(g, id, int(selected))
+	return bf_ui_widgets_finish(ctx, id, style)
+}
+
+bf_ui_widgets_split_button_selected :: proc(instance, ctx_raw: rawptr, widget: u64) -> i32 {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return -1
+	return i32(GUI.split_button_selected(ctx.gui, bf_ui_widgets_unpack(widget)))
+}
+
+bf_ui_widgets_split_button_select :: proc(
+	instance, ctx_raw: rawptr, widget: u64, index: i32,
+) {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil || index < 0 do return
+	GUI.split_button_select(ctx.gui, bf_ui_widgets_unpack(widget), int(index))
+}
+
+bf_ui_widgets_split_button_open :: proc(instance, ctx_raw: rawptr, widget: u64) -> bool {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return false
+	return GUI.split_button_is_open(ctx.gui, bf_ui_widgets_unpack(widget))
 }
 
 bf_ui_widgets_get_selected :: proc(instance, ctx_raw: rawptr, widget: u64) -> i32 {

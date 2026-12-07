@@ -39,6 +39,10 @@ system_input :: proc(_raw: rawptr) {
 	for ctx in MODULE_STATE_VALUE.contexts {
 		if ctx == nil || !ctx.initialized do continue
 		if focused_any && !ctx.input_focus do continue
+		// Mouse edges live for one input frame; the editor reads them at the
+		// later .PostUpdate stage on the same frame.
+		ctx.right_pressed = false
+		ctx.right_released = false
 		for i in 0 ..< count {
 			ev := events[i]
 			if ev.window_id != 0 && ctx.window_id != 0 && ev.window_id != ctx.window_id {

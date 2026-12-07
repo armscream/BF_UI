@@ -55,18 +55,12 @@ BF_UI_Palette :: struct {
 	danger_hi:      GUI.Colour,
 	success:        GUI.Colour,
 	success_hi:     GUI.Colour,
-	// How the shape of a mode is made. A mode without glass leaves the blur at
-	// zero; one that is not raised draws a one-colour border on every side.
+	// How the shape of a mode is made. A mode that is not raised draws a
+	// one-colour border on every side.
 	panel_radius:   f32,
 	control_radius: f32,
 	field_radius:   f32,
 	border_width:   f32,
-	panel_blur:     f32,
-	button_blur:    f32,
-	field_blur:     f32,
-	panel_optics:   GUI.Glass_Optics,
-	button_optics:  GUI.Glass_Optics,
-	field_optics:   GUI.Glass_Optics,
 	shadow:         GUI.Colour,
 	shadow_size:    f32,
 	shadow_offset:  GUI.Vec2,
@@ -87,13 +81,13 @@ bf_ui_palette :: proc(mode: BF_UI_Theme) -> BF_UI_Palette {
 	}
 	switch mode {
 	case .Dark:
-		p.window = GUI.RGBA(0.07, 0.08, 0.10, 1)
-		p.surface = GUI.RGBA(0.10, 0.12, 0.16, 1)
-		p.field = GUI.RGBA(0.13, 0.15, 0.19, 1)
-		p.button = GUI.RGBA(0.17, 0.19, 0.24, 1)
-		p.hover = GUI.RGBA(0.24, 0.28, 0.35, 1)
-		p.pressed = GUI.RGBA(0.12, 0.14, 0.18, 1)
-		p.border = GUI.RGBA(0.25, 0.28, 0.35, 1)
+		p.window = GUI.RGBA(0.025, 0.030, 0.045, 1)
+		p.surface = GUI.RGBA(0.050, 0.058, 0.080, 1)
+		p.field = GUI.RGBA(0.075, 0.088, 0.115, 1)
+		p.button = GUI.RGBA(0.100, 0.118, 0.155, 1)
+		p.hover = GUI.RGBA(0.165, 0.195, 0.255, 1)
+		p.pressed = GUI.RGBA(0.062, 0.072, 0.095, 1)
+		p.border = GUI.RGBA(0.165, 0.195, 0.255, 1)
 		p.text = GUI.RGBA(0.88, 0.91, 0.96, 1)
 		p.dim = GUI.RGBA(0.52, 0.56, 0.64, 1)
 		p.accent = GUI.RGBA(0.30, 0.62, 1.00, 1)
@@ -167,12 +161,6 @@ bf_ui_palette :: proc(mode: BF_UI_Theme) -> BF_UI_Palette {
 		p.danger_hi = GUI.RGBA(1.00, 0.42, 0.46, 0.88)
 		p.success = GUI.RGBA(0.20, 0.85, 0.52, 0.72)
 		p.success_hi = GUI.RGBA(0.28, 0.95, 0.62, 0.88)
-		p.panel_blur = 22
-		p.button_blur = 13
-		p.field_blur = 15
-		p.panel_optics = {refraction = 12, dispersion = 3, fresnel = 0.85, saturation = 1.3}
-		p.button_optics = {refraction = 4, dispersion = 1.4, fresnel = 0.55, saturation = 1.15}
-		p.field_optics = {refraction = 4, dispersion = 1, fresnel = 0.45, saturation = 1.1}
 		p.field_radius = 10
 		p.panel_radius = 24
 		p.control_radius = 13
@@ -189,8 +177,10 @@ bf_ui_palette :: proc(mode: BF_UI_Theme) -> BF_UI_Palette {
 		p.border = GUI.RGBA(0.68, 0.72, 0.79, 1)
 		p.light_border = GUI.RGBA(1, 1, 1, 0.95)
 		p.dark_border = GUI.RGBA(0.64, 0.69, 0.77, 0.85)
-		p.text = GUI.RGBA(0.22, 0.26, 0.33, 1)
-		p.dim = GUI.RGBA(0.42, 0.46, 0.53, 1)
+		// Near-black ink keeps menu rows and labels readable on the very light
+		// neumorphic surface.
+		p.text = GUI.RGBA(0.06, 0.07, 0.10, 1)
+		p.dim = GUI.RGBA(0.26, 0.29, 0.35, 1)
 		p.accent = GUI.RGBA(0.29, 0.45, 0.68, 1)
 		p.accent2 = GUI.RGBA(0.42, 0.34, 0.72, 1)
 		p.accent_soft = GUI.RGBA(0.73, 0.81, 0.93, 1)
@@ -203,9 +193,11 @@ bf_ui_palette :: proc(mode: BF_UI_Theme) -> BF_UI_Palette {
 		p.control_radius = 14
 		p.field_radius = 12
 		p.border_width = 2
-		p.shadow = GUI.RGBA(0.61, 0.66, 0.75, 0.75)
-		p.shadow_size = 14
-		p.shadow_offset = {6, 6}
+		// A dark soft shadow, not a light one: a light shadow offset down-right
+		// painted a white halo over the viewport and the console.
+		p.shadow = GUI.RGBA(0.16, 0.19, 0.26, 0.55)
+		p.shadow_size = 12
+		p.shadow_offset = {5, 5}
 		p.raised = true
 		p.base_light = true
 	case .Material_3:
@@ -235,12 +227,12 @@ bf_ui_palette :: proc(mode: BF_UI_Theme) -> BF_UI_Palette {
 		p.filled_button = true
 		p.base_light = true
 	case .Fluent:
-		p.window = GUI.RGBA(0.13, 0.13, 0.14, 1)
-		p.surface = GUI.RGBA(0.16, 0.17, 0.19, 0.78)
-		p.field = GUI.RGBA(1, 1, 1, 0.045)
-		p.button = GUI.RGBA(1, 1, 1, 0.06)
-		p.hover = GUI.RGBA(1, 1, 1, 0.10)
-		p.pressed = GUI.RGBA(1, 1, 1, 0.03)
+		p.window = GUI.RGBA(0.085, 0.090, 0.100, 1)
+		p.surface = GUI.RGBA(0.115, 0.125, 0.140, 0.85)
+		p.field = GUI.RGBA(1, 1, 1, 0.038)
+		p.button = GUI.RGBA(1, 1, 1, 0.052)
+		p.hover = GUI.RGBA(1, 1, 1, 0.090)
+		p.pressed = GUI.RGBA(1, 1, 1, 0.028)
 		p.border = GUI.RGBA(1, 1, 1, 0.10)
 		p.text = GUI.RGBA(1, 1, 1, 0.96)
 		p.dim = GUI.RGBA(1, 1, 1, 0.60)
@@ -255,10 +247,6 @@ bf_ui_palette :: proc(mode: BF_UI_Theme) -> BF_UI_Palette {
 		p.panel_radius = 8
 		p.control_radius = 5
 		p.field_radius = 5
-		p.panel_blur = 30
-		p.panel_optics = {refraction = 3, dispersion = 0.6, fresnel = 0.3, saturation = 1.05}
-		p.button_optics = {refraction = 1.5, dispersion = 0.3, fresnel = 0.2, saturation = 1.02}
-		p.field_optics = {refraction = 1.5, dispersion = 0.3, fresnel = 0.2, saturation = 1.02}
 		p.shadow = GUI.RGBA(0, 0, 0, 0.36)
 		p.shadow_size = 16
 		p.shadow_offset = {0, 6}
@@ -280,6 +268,45 @@ bf_ui_edges :: proc(c: GUI.Colour) -> [4]GUI.Colour {
 	return {c, c, c, c}
 }
 
+// BF_UI_FLAT_BOX_FIELDS makes a variation replace the whole box, including the
+// theme's shadow and blur, so a control on a dark or overlay surface cannot
+// leak a light halo from the raised preset style.
+@(private)
+BF_UI_FLAT_BOX_FIELDS :: bit_set[GUI.Style_Field] {
+	.BG,
+	.Border,
+	.Border_Width,
+	.Padding,
+	.Corner_Radius,
+	.Shadow,
+	.Shadow_Spread,
+	.Shadow_Inset,
+	.Backdrop_Blur,
+	.Optics_Refraction,
+	.Optics_Dispersion,
+	.Optics_Fresnel,
+	.Optics_Saturation,
+	// The text is part of the flatten too: without it the variation's ink
+	// (the terminal's light ink, an overlay's preset ink) is dropped and the
+	// base button colour shows through.
+	.Text,
+}
+
+// bf_ui_opaque flattens a translucent surface onto an opaque base. Editor
+// panels are docked, so they must not sample the viewport through backdrop
+// glass; the window colour is the base they sit on.
+@(private)
+bf_ui_opaque :: proc(c, under: GUI.Colour) -> GUI.Colour {
+	a := clamp(c.a, 0, 1)
+	if a >= 1 do return c
+	return GUI.RGBA(
+		c.r * a + under.r * (1 - a),
+		c.g * a + under.g * (1 - a),
+		c.b * a + under.b * (1 - a),
+		1,
+	)
+}
+
 @(private)
 bf_ui_field_box :: proc(p: BF_UI_Palette, border: [4]GUI.Colour, margin: [4]f32) -> GUI.StyleBox {
 	soft_shadow := p.shadow
@@ -290,8 +317,6 @@ bf_ui_field_box :: proc(p: BF_UI_Palette, border: [4]GUI.Colour, margin: [4]f32)
 		border_width   = {p.border_width, p.border_width, p.border_width, p.border_width},
 		corner_radius  = {p.field_radius, p.field_radius, p.field_radius, p.field_radius},
 		content_margin = margin,
-		backdrop_blur  = p.field_blur,
-		optics         = p.field_optics,
 		shadow_color   = p.raised ? soft_shadow : (GUI.Colour{}),
 		shadow_size    = p.raised ? p.shadow_size * 0.3 : 0,
 		shadow_spread  = p.raised ? 1 : 0,
@@ -312,8 +337,6 @@ bf_ui_button_box :: proc(p: BF_UI_Palette, bg: GUI.Colour, border: [4]GUI.Colour
 		shadow_color   = p.shadow,
 		shadow_size    = p.shadow_size * shadow_scale,
 		shadow_offset  = {p.shadow_offset.x * offset_scale, p.shadow_offset.y * offset_scale},
-		backdrop_blur  = p.button_blur,
-		optics         = p.button_optics,
 	}
 }
 
@@ -443,18 +466,16 @@ bf_ui_theme_apply :: proc(g: ^GUI.GUI, name: string) -> bool {
 			GUI.Style{text = GUI.Text_Style{colour = p.heading.a > 0 ? p.heading : p.accent}},
 		)
 
-		// Editor panels are flat: the docking example draws a border and no
-		// shadow, since a shadowed panel over the viewport reads as a floating
-		// card instead of a docked tool.
+		// Editor panels are flat and opaque: a docked panel that samples the
+		// viewport through backdrop glass reads as a floating card, so the
+		// surface is flattened onto the window colour instead.
 		panel_style := GUI.Style {
 			box = GUI.StyleBox {
-				bg_color       = p.surface,
+				bg_color       = bf_ui_opaque(p.surface, p.window),
 				border_color   = panel_border,
 				border_width   = {p.border_width, p.border_width, p.border_width, p.border_width},
 				corner_radius  = {p.panel_radius, p.panel_radius, p.panel_radius, p.panel_radius},
 				content_margin = {12, 12, 12, 12},
-				backdrop_blur  = p.panel_blur,
-				optics         = p.panel_optics,
 			},
 			text       = GUI.Text_Style{colour = p.text},
 			transition = GUI.Style_Transition{duration = 0.18, easing = .Out_Cubic},
@@ -462,24 +483,195 @@ bf_ui_theme_apply :: proc(g: ^GUI.GUI, name: string) -> bool {
 		GUI.Theme_Set_Type(theme, .Panel, panel_style)
 		GUI.Theme_Set_Type(theme, .PanelContainer, panel_style)
 
-		GUI.Theme_Set_Type(
-			theme,
-			.Button,
-			GUI.Style {
-				box = bf_ui_button_box(p, button_bg, button_border),
-				text = GUI.Text_Style {
-					colour          = button_ink,
-					hover_colour    = button_ink,
-					pressed_colour  = button_ink,
-					disabled_colour = p.dim,
-					focus_colour    = focus_ink,
-					align           = .Center,
-					valign          = .Center,
-				},
-				transition = GUI.Style_Transition{duration = 0.15, easing = .Out_Cubic},
+		// The graph canvas is dark whatever the theme is, so it keeps the
+		// built-in light ink instead of following a light preset's text.
+		node_ink := GUI.RGBA(0.92, 0.94, 0.98, 1)
+		GUI.Theme_Set_Type(theme, .NodeGraph, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color       = GUI.RGBA(0, 0, 0, 1),
+				corner_radius  = {4, 4, 4, 4},
+				content_margin = {4, 4, 4, 4},
+				anti_aliasing  = true,
 			},
+			text = GUI.Text_Style{colour = node_ink},
+		})
+		GUI.Theme_Set_Color(theme, .NodeGraph, "text", node_ink)
+
+		// Context menus and the command palette paint their own dark plate; a
+		// light preset's dark ink would vanish on it.
+		popup_ink := p.base_light ? GUI.RGBA(0.90, 0.92, 0.96, 1) : p.text
+		GUI.Theme_Set_Type(theme, .ContextMenu, GUI.Style{text = GUI.Text_Style{colour = popup_ink}})
+		GUI.Theme_Set_Type(theme, .CommandPalette, GUI.Style{text = GUI.Text_Style{colour = popup_ink}})
+
+		// Popup menus (combo-box dropdowns and friends) follow the preset
+		// instead of the toolkit's fixed dark kind style.
+		GUI.Theme_Set_Type(theme, .PopupMenu, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color       = bf_ui_opaque(p.popup, p.window),
+				border_color   = bf_ui_edges(p.border),
+				border_width   = {p.border_width, p.border_width, p.border_width, p.border_width},
+				corner_radius  = {p.control_radius, p.control_radius, p.control_radius, p.control_radius},
+				content_margin = {4, 4, 4, 4},
+			},
+			text = GUI.Text_Style{colour = p.text},
+		})
+
+		// Tabs: the strip and the tab rows read these colours (Core's tab draw
+		// used to be fixed dark grey, so tabs ignored every preset).
+		tab_panel := bf_ui_opaque(p.surface, p.window)
+		for kind in ([]GUI.Widget_Type{.Tabs, .TabContainer, .TabBar}) {
+			GUI.Theme_Set_Type(theme, kind, GUI.Style {
+				box = GUI.StyleBox {
+					bg_color       = tab_panel,
+					border_color   = bf_ui_edges(p.border),
+					border_width   = {p.border_width, p.border_width, p.border_width, p.border_width},
+					corner_radius  = {p.control_radius, p.control_radius, p.control_radius, p.control_radius},
+					content_margin = {4, 4, 4, 4},
+				},
+				text = GUI.Text_Style{colour = p.text},
+			})
+			GUI.Theme_Set_Color(theme, kind, "tab_bar", GUI.Scale_Colour(tab_panel, 0.85))
+			GUI.Theme_Set_Color(theme, kind, "tab_idle", GUI.Scale_Colour(tab_panel, 0.92))
+			GUI.Theme_Set_Color(theme, kind, "tab_active", tab_panel)
+			GUI.Theme_Set_Color(theme, kind, "tab_text_idle", p.dim)
+			GUI.Theme_Set_Color(theme, kind, "tab_text_active", p.text)
+			GUI.Theme_Set_Color(theme, kind, "tab_border", p.border)
+		}
+
+		// The terminal keeps a near-black console look with a hint of the
+		// preset's accent, so it stays readable on a light theme too.
+		terminal_ink := GUI.RGBA(0.90, 0.92, 0.96, 1)
+		terminal_bg := GUI.RGBA(
+			0.015 + p.accent.r * 0.03,
+			0.015 + p.accent.g * 0.03,
+			0.020 + p.accent.b * 0.03,
+			1,
 		)
+		terminal_border := bf_ui_edges(GUI.RGBA(p.accent.r, p.accent.g, p.accent.b, 0.35))
+		terminal_control := GUI.RGBA(
+			min(terminal_bg.r + 0.035, 1),
+			min(terminal_bg.g + 0.035, 1),
+			min(terminal_bg.b + 0.035, 1),
+			1,
+		)
+		GUI.Theme_Add_Variation(theme, "terminal", .Panel, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color     = terminal_bg,
+				border_color = terminal_border,
+				border_width = {1, 1, 1, 1},
+			},
+			set = BF_UI_FLAT_BOX_FIELDS,
+		})
+		GUI.Theme_Add_Variation(theme, "terminal_text", .Label, GUI.Style {
+			text = GUI.Text_Style{colour = terminal_ink},
+		})
+		GUI.Theme_Add_Variation(theme, "terminal_button", .Button, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color      = terminal_control,
+				border_color  = terminal_border,
+				border_width  = {1, 1, 1, 1},
+				corner_radius = {p.control_radius, p.control_radius, p.control_radius, p.control_radius},
+			},
+			text = GUI.Text_Style{colour = terminal_ink, disabled_colour = GUI.RGBA(0.55, 0.60, 0.70, 1)},
+			set  = BF_UI_FLAT_BOX_FIELDS,
+		})
+		GUI.Theme_Add_Variation(theme, "terminal_field", .SearchField, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color       = terminal_control,
+				border_color   = terminal_border,
+				border_width   = {1, 1, 1, 1},
+				corner_radius  = {p.control_radius, p.control_radius, p.control_radius, p.control_radius},
+				content_margin = {8, 4, 8, 4},
+			},
+			text = GUI.Text_Style{colour = terminal_ink, focus_colour = GUI.RGBA(0.75, 0.90, 1.0, 1)},
+			set  = BF_UI_FLAT_BOX_FIELDS,
+		})
+
+		// Controls pinned over the viewport use a flat surface: a raised
+		// preset's drop shadow would otherwise paint a light halo on the scene.
+		overlay_box := GUI.StyleBox {
+			bg_color      = bf_ui_opaque(p.popup, p.window),
+			border_color  = bf_ui_edges(p.border),
+			border_width  = {p.border_width, p.border_width, p.border_width, p.border_width},
+			corner_radius = {p.control_radius, p.control_radius, p.control_radius, p.control_radius},
+		}
+		GUI.Theme_Add_Variation(theme, "overlay_button", .SplitButton, GUI.Style {
+			box  = overlay_box,
+			text = GUI.Text_Style{colour = p.text},
+			set  = BF_UI_FLAT_BOX_FIELDS,
+		})
+		GUI.Theme_Add_Variation(theme, "overlay_combo", .ComboBox, GUI.Style {
+			box  = overlay_box,
+			text = GUI.Text_Style{colour = p.text},
+			set  = BF_UI_FLAT_BOX_FIELDS,
+		})
+
+		// Toolbar dropdowns: an opaque plate and the preset's ink, so the rows
+		// never sit on a transparent plate or inherit a raised button look.
+		//* A bar dropdown is short, so keep its corners small; a large preset
+		//* radius would turn a one-row menu into a pill and clip its row.
+		menu_radius := min(p.control_radius, 6)
+		GUI.Theme_Add_Variation(theme, "menu_panel", .Panel, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color      = bf_ui_opaque(p.popup, p.window),
+				border_color  = bf_ui_edges(p.border),
+				border_width  = {p.border_width, p.border_width, p.border_width, p.border_width},
+				corner_radius = {menu_radius, menu_radius, menu_radius, menu_radius},
+			},
+			text = GUI.Text_Style{colour = p.text},
+			set  = BF_UI_FLAT_BOX_FIELDS,
+		})
+		GUI.Theme_Add_Variation(theme, "menu_item", .Button, GUI.Style {
+			box = GUI.StyleBox {
+				bg_color       = bf_ui_opaque(p.popup, p.window),
+				border_color   = {},
+				border_width   = {0, 0, 0, 0},
+				corner_radius  = {p.control_radius, p.control_radius, p.control_radius, p.control_radius},
+				content_margin = {8, 2, 8, 2},
+			},
+			text = GUI.Text_Style {
+				colour          = p.text,
+				hover_colour    = p.text,
+				pressed_colour  = p.text,
+				disabled_colour = p.dim,
+				focus_colour    = p.text,
+				align           = .Center,
+				valign          = .Center,
+			},
+			set = BF_UI_FLAT_BOX_FIELDS,
+		})
+		GUI.Theme_Set_Variation_State(
+			theme, "menu_item", .Button, .Hovered,
+			GUI.Style{box = GUI.StyleBox{bg_color = p.hover}},
+		)
+		GUI.Theme_Set_Variation_State(
+			theme, "menu_item", .Button, .Pressed,
+			GUI.Style{box = GUI.StyleBox{bg_color = p.pressed}},
+		)
+		GUI.Theme_Set_Variation_State(
+			theme, "menu_item", .Button, .Disabled,
+			GUI.Style{box = GUI.StyleBox{bg_color = bf_ui_opaque(p.popup, p.window)}},
+		)
+
+		button_text := GUI.Text_Style {
+			colour          = button_ink,
+			hover_colour    = button_ink,
+			pressed_colour  = button_ink,
+			disabled_colour = p.dim,
+			focus_colour    = focus_ink,
+			align           = .Center,
+			valign          = .Center,
+		}
+		button_style := GUI.Style {
+			box        = bf_ui_button_box(p, button_bg, button_border),
+			text       = button_text,
+			transition = GUI.Style_Transition{duration = 0.15, easing = .Out_Cubic},
+		}
+		GUI.Theme_Set_Type(theme, .Button, button_style)
+		// The split button shares the button look; its own kind draws the seam.
+		GUI.Theme_Set_Type(theme, .SplitButton, button_style)
 		GUI.Theme_Set_State(theme, .Button, .Hovered, GUI.Style{box = GUI.StyleBox{bg_color = p.hover}})
+		GUI.Theme_Set_State(theme, .SplitButton, .Hovered, GUI.Style{box = GUI.StyleBox{bg_color = p.hover}})
 		pressed_box := GUI.StyleBox{bg_color = p.pressed}
 		if p.raised {
 			pressed_box.border_color = field_border
@@ -489,11 +681,15 @@ bf_ui_theme_apply :: proc(g: ^GUI.GUI, name: string) -> bool {
 			pressed_box.shadow_inset = true
 		}
 		GUI.Theme_Set_State(theme, .Button, .Pressed, GUI.Style{box = pressed_box})
+		GUI.Theme_Set_State(theme, .SplitButton, .Pressed, GUI.Style{box = pressed_box})
 		GUI.Theme_Set_State(theme, .Button, .Disabled, GUI.Style{box = GUI.StyleBox{bg_color = p.field}})
-		GUI.Theme_Set_State(theme, .Button, .Focused, GUI.Style {
+		GUI.Theme_Set_State(theme, .SplitButton, .Disabled, GUI.Style{box = GUI.StyleBox{bg_color = p.field}})
+		focus_style := GUI.Style {
 			box  = GUI.StyleBox{border_color = bf_ui_edges(p.accent)},
 			text = GUI.Text_Style{colour = focus_ink},
-		})
+		}
+		GUI.Theme_Set_State(theme, .Button, .Focused, focus_style)
+		GUI.Theme_Set_State(theme, .SplitButton, .Focused, focus_style)
 		bf_ui_field_style(theme, .TextBox, p, field_border, {8, 2, 8, 2}, true)
 		GUI.Theme_Set_State(theme, .TextBox, .Focused, GUI.Style{box = GUI.StyleBox{border_color = bf_ui_edges(p.accent)}})
 

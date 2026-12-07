@@ -57,6 +57,11 @@ BF_UI_Context :: struct {
 	last_pointer:        GUI.Vec2,
 	last_global_pointer: GUI.Vec2,
 	mouse_down_mask:     u32,
+	// Right-button edges, held until the next input frame so the editor can read
+	// them after the events are dispatched (input runs at .PreUpdate, the editor
+	// steps read at .PostUpdate).
+	right_pressed:       bool,
+	right_released:      bool,
 	last_cursor:     GUI.Cursor,
 	cursor_set:      bool,
 
@@ -281,6 +286,7 @@ bf_ui_context_push_event :: proc(ctx: ^BF_UI_Context, ev: Core.UI_Input_Event) {
 		ctx.last_pointer = {ev.x, ev.y}
 		ctx.last_global_pointer = {ev.global_x, ev.global_y}
 		ctx.mouse_down_mask |= u32(1) << (ev.button & 31)
+		if (ev.button & 31) == 2 do ctx.right_pressed = true
 		append(&ctx.gui.events, GUI.Mouse_Down_Event {
 			pos = {ev.x, ev.y},
 			global = {ev.global_x, ev.global_y},
@@ -291,6 +297,7 @@ bf_ui_context_push_event :: proc(ctx: ^BF_UI_Context, ev: Core.UI_Input_Event) {
 		ctx.last_pointer = {ev.x, ev.y}
 		ctx.last_global_pointer = {ev.global_x, ev.global_y}
 		ctx.mouse_down_mask &~= u32(1) << (ev.button & 31)
+		if (ev.button & 31) == 2 do ctx.right_released = true
 		append(&ctx.gui.events, GUI.Mouse_Up_Event {
 			pos = {ev.x, ev.y},
 			global = {ev.global_x, ev.global_y},
