@@ -1081,6 +1081,11 @@ bf_ui_widgets_pointer_state :: proc(instance, ctx_raw: rawptr) -> Core.UI_Pointe
 	if ctx == nil do return {}
 	g := ctx.gui
 
+	mods: u32
+	if .Shift in g.mods do mods |= Core.UI_MOD_SHIFT
+	if .Ctrl  in g.mods do mods |= Core.UI_MOD_CTRL
+	if .Alt   in g.mods do mods |= Core.UI_MOD_ALT
+
 	state := Core.UI_Pointer_State {
 		x         = g.pointer.x,
 		y         = g.pointer.y,
@@ -1093,6 +1098,7 @@ bf_ui_widgets_pointer_state :: proc(instance, ctx_raw: rawptr) -> Core.UI_Pointe
 		right_down     = (ctx.mouse_down_mask & (u32(1) << 2)) != 0,
 		right_pressed  = ctx.right_pressed,
 		right_released = ctx.right_released,
+		mods           = mods,
 	}
 	if w := GUI.Widget_Get(g, g.root); w != nil {
 		state.width  = w.rect.w
