@@ -62,6 +62,9 @@ BF_UI_Context :: struct {
 	// steps read at .PostUpdate).
 	right_pressed:       bool,
 	right_released:      bool,
+	// Wheel delta accumulated for the input frame; cleared when the next frame
+	// starts.
+	wheel:               f32,
 	last_cursor:     GUI.Cursor,
 	cursor_set:      bool,
 
@@ -304,6 +307,7 @@ bf_ui_context_push_event :: proc(ctx: ^BF_UI_Context, ev: Core.UI_Input_Event) {
 			button = bf_ui_mouse_button(ev.button),
 		})
 	case .Wheel:
+		ctx.wheel += ev.wheel
 		append(&ctx.gui.events, GUI.Wheel_Event{amount = ev.wheel})
 	case .Key_Down:
 		append(&ctx.gui.events, GUI.Key_Down_Event {

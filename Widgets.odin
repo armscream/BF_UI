@@ -56,6 +56,7 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		set_checked     = bf_ui_widgets_set_checked,
 		get_selected    = bf_ui_widgets_get_selected,
 		set_selected    = bf_ui_widgets_set_selected,
+		set_combo_items = bf_ui_widgets_set_combo_items,
 		get_slider      = bf_ui_widgets_get_slider,
 		set_slider      = bf_ui_widgets_set_slider,
 		pointer_state   = bf_ui_widgets_pointer_state,
@@ -96,6 +97,7 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		asset_grid_add = bf_ui_widgets_asset_grid_add,
 		asset_grid_set_selected = bf_ui_widgets_asset_grid_set_selected,
 		asset_grid_selected = bf_ui_widgets_asset_grid_selected,
+		asset_grid_hit = bf_ui_widgets_asset_grid_hit,
 		asset_grid_scroll_to = bf_ui_widgets_asset_grid_scroll_to,
 		make_tree = bf_ui_widgets_make_tree,
 		tree_clear = bf_ui_widgets_tree_clear,
@@ -1015,6 +1017,34 @@ bf_ui_widgets_set_selected :: proc(instance, ctx_raw: rawptr, widget: u64, index
 	GUI.combo_box_select(ctx.gui, bf_ui_widgets_unpack(widget), int(index))
 }
 
+// bf_ui_widgets_set_combo_items replaces a combo box's items. CalcUI borrows
+// the strings, so the context owns the clones and frees the previous set.
+bf_ui_widgets_set_combo_items :: proc(
+	instance, ctx_raw: rawptr,
+	widget: u64,
+	items: [^]Core.UI_Widget_String,
+	item_count: u32,
+) -> bool {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil || widget == 0 do return false
+	id := bf_ui_widgets_unpack(widget)
+
+	if prev, ok := ctx.widget_items[id]; ok {
+		for text in prev do delete(text, ctx.allocator)
+		delete(prev, ctx.allocator)
+		delete_key(&ctx.widget_items, id)
+	}
+
+	count := int(item_count)
+	owned := make([]string, count, ctx.allocator)
+	for i in 0 ..< count {
+		owned[i] = strings.clone(bf_ui_widgets_str(items[i].ptr, items[i].len), ctx.allocator)
+	}
+	ctx.widget_items[id] = owned
+	GUI.combo_box_set_items(ctx.gui, id, owned)
+	return true
+}
+
 bf_ui_widgets_combo_box_open :: proc(instance, ctx_raw: rawptr, widget: u64) -> bool {
 	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
 	if ctx == nil do return false
@@ -1099,6 +1129,7 @@ bf_ui_widgets_pointer_state :: proc(instance, ctx_raw: rawptr) -> Core.UI_Pointe
 		right_pressed  = ctx.right_pressed,
 		right_released = ctx.right_released,
 		mods           = mods,
+		wheel          = ctx.wheel,
 	}
 	if w := GUI.Widget_Get(g, g.root); w != nil {
 		state.width  = w.rect.w
@@ -1397,6 +1428,16 @@ bf_ui_widgets_asset_grid_selected :: proc(instance, ctx_raw: rawptr, widget: u64
 	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
 	if ctx == nil do return -1
 	return i32(GUI.asset_grid_selected(ctx.gui, bf_ui_widgets_unpack(widget)))
+}
+
+bf_ui_widgets_asset_grid_hit :: proc(
+	instance, ctx_raw: rawptr,
+	widget: u64,
+	x, y: f32,
+) -> i32 {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return -1
+	return i32(GUI.asset_grid_hit(ctx.gui, bf_ui_widgets_unpack(widget), GUI.Vec2{x, y}))
 }
 
 bf_ui_widgets_asset_grid_scroll_to :: proc(

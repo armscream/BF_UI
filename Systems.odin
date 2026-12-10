@@ -43,6 +43,7 @@ system_input :: proc(_raw: rawptr) {
 		// later .PostUpdate stage on the same frame.
 		ctx.right_pressed = false
 		ctx.right_released = false
+		ctx.wheel = 0
 		for i in 0 ..< count {
 			ev := events[i]
 			if ev.window_id != 0 && ctx.window_id != 0 && ev.window_id != ctx.window_id {
