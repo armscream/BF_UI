@@ -92,6 +92,7 @@ BF_UI_Context :: struct {
 	// Widget-facade ownership: text is cloned here and button callbacks are
 	// dispatched through a shared trampoline.
 	widget_text:      map[GUI.Widget_ID]string,
+	widget_tooltips:  map[GUI.Widget_ID]string,
 	widget_items:     map[GUI.Widget_ID][]string,
 	button_callbacks: map[GUI.Widget_ID]Button_Callback,
 	gizmo3d_callbacks: map[GUI.Widget_ID]Gizmo3D_Callback,
@@ -186,6 +187,7 @@ bf_ui_context_create :: proc(settings: BF_UI_Context_Settings = BF_UI_DEFAULT_CO
 	ctx.gui = g
 	g.window_rect = GUI.Rect{x = 0, y = 0, w = f32(ctx.settings.width), h = f32(ctx.settings.height)}
 	ctx.widget_text      = make(map[GUI.Widget_ID]string, heap)
+	ctx.widget_tooltips  = make(map[GUI.Widget_ID]string, heap)
 	ctx.widget_items     = make(map[GUI.Widget_ID][]string, heap)
 	ctx.button_callbacks = make(map[GUI.Widget_ID]Button_Callback, heap)
 	ctx.gizmo3d_callbacks = make(map[GUI.Widget_ID]Gizmo3D_Callback, heap)
@@ -252,6 +254,8 @@ bf_ui_context_destroy :: proc(ctx: ^BF_UI_Context) {
 		bf_ui_widgets_unbind_gui(ctx.gui)
 		for _, text in ctx.widget_text do delete(text, ctx.allocator)
 		delete(ctx.widget_text)
+		for _, text in ctx.widget_tooltips do delete(text, ctx.allocator)
+		delete(ctx.widget_tooltips)
 		for _, items in ctx.widget_items {
 			for text in items do delete(text, ctx.allocator)
 			delete(items, ctx.allocator)

@@ -113,6 +113,7 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		split_button_selected = bf_ui_widgets_split_button_selected,
 		split_button_select = bf_ui_widgets_split_button_select,
 		split_button_open = bf_ui_widgets_split_button_open,
+		set_tooltip = bf_ui_widgets_set_tooltip,
 	}
 	return block
 }
@@ -579,6 +580,37 @@ bf_ui_widgets_set_text :: proc(
 		if old, ok := ctx.widget_text[id]; ok do delete(old, ctx.allocator)
 		ctx.widget_text[id] = owned
 	}
+}
+
+// bf_ui_widgets_set_tooltip keeps an owned copy of the text because CalcUI
+// borrows the tooltip string. Passing an empty string clears the tooltip.
+bf_ui_widgets_set_tooltip :: proc(
+	instance, ctx_raw: rawptr,
+	widget: u64,
+	text: [^]u8,
+	text_len: u32,
+) {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return
+	g := ctx.gui
+	id := bf_ui_widgets_unpack(widget)
+	if id == GUI.INVALID_WIDGET_ID do return
+	if GUI.Widget_Get(g, id) == nil do return
+
+	text_str := bf_ui_widgets_str(text, text_len)
+	if len(text_str) == 0 {
+		if old, ok := ctx.widget_tooltips[id]; ok {
+			delete(old, ctx.allocator)
+			delete_key(&ctx.widget_tooltips, id)
+		}
+		GUI.Widget_Set_Tooltip(g, id, "")
+		return
+	}
+
+	owned := strings.clone(text_str, ctx.allocator)
+	if old, ok := ctx.widget_tooltips[id]; ok do delete(old, ctx.allocator)
+	ctx.widget_tooltips[id] = owned
+	GUI.Widget_Set_Tooltip(g, id, owned)
 }
 
 bf_ui_widgets_get_text :: proc(
