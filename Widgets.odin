@@ -63,6 +63,7 @@ bf_ui_widgets_new :: proc(allocator: mem.Allocator) -> ^BF_UI_Widgets_Block {
 		measure_text    = bf_ui_widgets_measure_text,
 		set_theme       = bf_ui_widgets_set_theme,
 		make_vbox       = bf_ui_widgets_make_vbox,
+		make_hbox       = bf_ui_widgets_make_hbox,
 		make_split      = bf_ui_widgets_make_split,
 		make_tab_container = bf_ui_widgets_make_tab_container,
 		insert          = bf_ui_widgets_insert,
@@ -705,6 +706,23 @@ bf_ui_widgets_make_vbox :: proc(
 	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
 	if ctx == nil do return 0
 	id := GUI.Make_VBox(ctx.gui, bf_ui_widgets_unpack(parent), GUI.Box_Opts {
+		Base_Opts = bf_ui_widgets_base(ctx, style, name, name_len, {0, 0, 0, 0}),
+	})
+	if style != nil && style.has_separation {
+		GUI.Widget_Set_Separation(ctx.gui, id, style.separation)
+	}
+	return bf_ui_widgets_finish(ctx, id, style)
+}
+
+bf_ui_widgets_make_hbox :: proc(
+	instance, ctx_raw: rawptr,
+	parent: u64,
+	name: [^]u8, name_len: u32,
+	style: ^Core.UI_Widget_Style,
+) -> u64 {
+	ctx := bf_ui_widgets_ctx(instance, ctx_raw)
+	if ctx == nil do return 0
+	id := GUI.Make_HBox(ctx.gui, bf_ui_widgets_unpack(parent), GUI.Box_Opts {
 		Base_Opts = bf_ui_widgets_base(ctx, style, name, name_len, {0, 0, 0, 0}),
 	})
 	if style != nil && style.has_separation {
