@@ -1172,7 +1172,9 @@ bf_ui_widgets_pointer_state :: proc(instance, ctx_raw: rawptr) -> Core.UI_Pointe
 		width     = g.viewport.w,
 		height    = g.viewport.h,
 		known     = g.pointer_known,
-		down      = g.lmb_down,
+		// CalcUI's lmb_down tracks any button; read the left button bit so the
+		// pointer's `down` means left-held (SDL button 0).
+		down      = (ctx.mouse_down_mask & (u32(1) << 0)) != 0,
 		pressed   = g.lmb_pressed,
 		released  = g.lmb_released,
 		right_down     = (ctx.mouse_down_mask & (u32(1) << 2)) != 0,
